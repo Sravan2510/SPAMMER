@@ -27,6 +27,9 @@ from rich.prompt import Prompt
 console = Console()
 
 MODEL = "qwen3.5:4b"
+CODE_MODEL = "qwen2.5-coder:7b"
+ADVANCED_MODEL = "qwen3.5:9b"
+EMBEDDING_MODEL = "nomic-embed-text"
 
 SYSTEM_PROMPT = """
 You are SPAMMER, a personal AI companion and research assistant.
@@ -222,6 +225,7 @@ def show_help():
         "approve": "Approve a memory candidate",
         "reject": "Reject a memory candidate",
         "delete": "Delete a saved memory",
+        "code": "Open Code Assistant Mode",
         "exit": "Close SPAMMER"
     }
 
@@ -230,6 +234,134 @@ def show_help():
         console.print(
             f"[bold green]{command:<12}[/bold green] {description}"
         )
+
+def code_assistant_mode():
+
+    console.print(
+        Panel(
+            "[bold cyan]SPAMMER CODE ASSISTANT[/bold cyan]\n"
+            "Your dedicated programming assistant.",
+            title="Code Mode",
+            border_style="green"
+        )
+    )
+
+    languages = {
+        "1": "Python",
+        "2": "JavaScript",
+        "3": "Java",
+        "4": "C",
+        "5": "C++",
+        "6": "HTML/CSS",
+        "7": "SQL",
+        "8": "Other"
+    }
+
+    console.print("\n[bold cyan]Select a programming language:[/bold cyan]")
+
+    for number, language in languages.items():
+        console.print(
+            f"[bold green]{number}.[/bold green] {language}"
+        )
+
+    choice = Prompt.ask(
+        "Language",
+        choices=list(languages.keys())
+    )
+
+    language = languages[choice]
+
+    if language == "Other":
+        language = Prompt.ask(
+            "Enter your programming language"
+        ).strip()
+
+        if not language:
+            console.print(
+                "[yellow]No language selected. Returning to chat.[/yellow]"
+            )
+            return
+
+    console.print(
+        f"\n[green]Code Assistant ready: {language}[/green]"
+    )
+
+    console.print(
+        "[dim]Type 'back' or 'exit' to return to normal chat.[/dim]"
+    )
+
+    code_messages = [
+        {
+            "role": "system",
+            "content": (
+                f"You are SPAMMER Code Assistant. "
+                f"The selected programming language is {language}. "
+                "Help the user generate, understand, debug and improve code. "
+                "Use the selected language unless requested otherwise. "
+                "Provide complete working examples when appropriate. "
+                "Use Markdown code blocks with correct language labels. "
+                "Explain important decisions and assumptions briefly. "
+                "Never claim code was executed or tested unless it actually was."
+            )
+        }
+    ]
+
+    while True:
+
+        user_input = Prompt.ask(
+            "\n[bold green]Code Request[/bold green]"
+        ).strip()
+
+        if user_input.lower() in ["back", "exit"]:
+            console.print(
+                "[yellow]Returning to normal SPAMMER chat.[/yellow]"
+            )
+            break
+
+        if not user_input:
+            continue
+
+        code_messages.append({
+            "role": "user",
+            "content": user_input
+        })
+
+        try:
+
+            with console.status(
+                "[cyan]Generating code...[/cyan]"
+            ):
+
+                response = ollama.chat(
+                    model=CODE_MODEL,
+                    messages=code_messages,
+                    think=False,
+                    options={
+                        "num_predict": 2048,
+                        "temperature": 0.2
+                    }
+                )
+
+            answer = response["message"]["content"]
+
+            code_messages.append({
+                "role": "assistant",
+                "content": answer
+            })
+
+            console.print(
+                Panel(
+                    answer,
+                    title=f"SPAMMER Code Assistant - {language}",
+                    border_style="green"
+                )
+            )
+
+        except Exception as error:
+
+            console.print(
+                f"[bold red]Code Assistant Error:[/bold red] {error}"
+            )
 
 def main():
 
@@ -325,6 +457,10 @@ def main():
 
         elif command == "delete":
             remove_memory()
+            continue
+
+        elif command == "code":
+            code_assistant_mode()
             continue
 
         # Add user message

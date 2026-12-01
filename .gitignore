@@ -1,4 +1,4 @@
-cat > .gitignore <<'EOF'
+
 # Python
 __pycache__/
 *.py[cod]
@@ -26,4 +26,3 @@ env/
 
 # macOS
 .DS_Store
-EOF
